@@ -1,0 +1,11 @@
+# Build artifacts
+/bin/
+/dist/
+coverage.out
+
+# Local report outputs
+/review*.html
+/hodoki-*.html
+
+# OS files
+.DS_Store

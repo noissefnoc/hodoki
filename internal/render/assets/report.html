@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hodoki — Local PR Review</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #161b22;
+  --surface-alt: #1c222b;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --accent-bg: rgba(88, 166, 255, 0.14);
+  --green: #3fb950;
+  --green-bg: rgba(46, 160, 67, 0.16);
+  --red: #f85149;
+  --red-bg: rgba(248, 81, 73, 0.16);
+  --yellow: #d29922;
+  --yellow-bg: rgba(210, 153, 34, 0.16);
+  --orange: #f0883e;
+  --purple: #bc8cff;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-alt: #f0f3f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #656d76;
+  --accent: #0969da;
+  --accent-bg: rgba(9, 105, 218, 0.1);
+  --green: #1a7f37;
+  --green-bg: rgba(26, 127, 55, 0.12);
+  --red: #cf222e;
+  --red-bg: rgba(207, 34, 46, 0.12);
+  --yellow: #9a6700;
+  --yellow-bg: rgba(154, 103, 0, 0.12);
+  --orange: #bc4c00;
+  --purple: #8250df;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.brand .meta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.stat-pill {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stat-pill strong { font-family: var(--font-mono); }
+.progress-bar-wrap {
+  width: 64px;
+  height: 6px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--green);
+  width: 0%;
+  transition: width 0.2s ease;
+}
+.score-high { color: var(--red); }
+.score-med { color: var(--yellow); }
+.score-low { color: var(--green); }
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.seg-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: none;
+  border-right: 1px solid var(--border);
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.btn-danger { color: var(--red); border-color: var(--red); }
+.btn-sm { padding: 2px 7px; font-size: 11px; }
+.layout {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  min-height: calc(100vh - 54px);
+}
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 12px;
+  overflow-y: auto;
+  max-height: calc(100vh - 54px);
+  position: sticky;
+  top: 54px;
+}
+.search-box {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.filter-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+.filter-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+.sidebar-section-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 12px 0 6px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.file-nav-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  margin-bottom: 4px;
+}
+.file-nav-item:hover { background: var(--surface-alt); }
+.file-nav-item.active { border-color: var(--accent); background: var(--surface-alt); }
+.file-nav-item.viewed { opacity: 0.55; }
+.file-nav-content { flex: 1; min-width: 0; }
+.file-nav-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  word-break: break-all;
+}
+.file-nav-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  align-items: center;
+  margin-top: 2px;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+}
+.badge-critical, .badge-high { color: var(--red); border-color: var(--red); background: var(--red-bg); }
+.badge-medium { color: var(--yellow); border-color: var(--yellow); background: var(--yellow-bg); }
+.badge-low, .badge-info { color: var(--accent); border-color: var(--accent); }
+.badge-added { color: var(--green); }
+.badge-deleted { color: var(--red); }
+.badge-hop1 { color: var(--orange); border-color: var(--orange); }
+.badge-hop2 { color: var(--yellow); border-color: var(--yellow); }
+.badge-step { color: var(--purple); border-color: var(--purple); }
+.badge-note { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.main {
+  padding: 16px 20px 80px;
+  overflow-x: auto;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.panel-title { font-weight: 600; font-size: 13px; }
+.graph-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.graph-canvas-wrap {
+  overflow: auto;
+  padding: 14px;
+  background: var(--bg);
+  max-height: 440px;
+}
+.graph-info-bar {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.graph-node { cursor: pointer; transition: opacity 0.15s ease; }
+.graph-node.dimmed { opacity: 0.25; }
+.graph-edge { fill: none; transition: opacity 0.15s ease, stroke-width 0.15s ease; }
+.graph-edge.dimmed { opacity: 0.12; }
+.graph-edge.highlighted { stroke-width: 2.6; opacity: 1; }
+.slop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.slop-item {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+}
+.slop-item:last-child { border-bottom: none; }
+.slop-item:hover { background: var(--surface-alt); }
+.slop-loc { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+.slop-snippet {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: block;
+  margin-top: 2px;
+}
+.step-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 18px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--purple);
+  border-radius: 6px;
+}
+.step-banner:first-child { margin-top: 0; }
+.step-banner-title { font-weight: 700; font-size: 14px; }
+.step-banner-desc { font-size: 12px; color: var(--muted); }
+.file-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  scroll-margin-top: 72px;
+}
+.file-card.active-card { border-color: var(--accent); }
+.file-card.viewed-card .file-header { opacity: 0.72; }
+.file-header {
+  padding: 9px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.file-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.file-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.viewed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.outline-bar, .callers-bar {
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.sym-chip, .caller-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.sym-chip.route { border-color: var(--purple); color: var(--purple); }
+.sym-chip.exported { border-color: var(--accent); }
+.caller-chip.hop1 { border-color: var(--orange); }
+.caller-chip.hop2 { border-color: var(--yellow); }
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  table-layout: fixed;
+}
+.diff-table td {
+  padding: 1px 6px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.diff-note-col {
+  width: 28px;
+  text-align: center;
+  user-select: none;
+}
+.line-note-btn {
+  opacity: 0;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.diff-table tr:hover .line-note-btn, .line-note-btn:focus { opacity: 1; }
+.diff-ln {
+  width: 48px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.diff-sign { width: 20px; text-align: center; user-select: none; }
+.diff-hunk { background: rgba(88, 166, 255, 0.1); color: var(--accent); }
+.diff-add { background: var(--green-bg); }
+.diff-del { background: var(--red-bg); }
+.diff-highlight { outline: 2px solid var(--yellow); }
+.inline-finding {
+  background: var(--yellow-bg);
+  border-left: 3px solid var(--yellow);
+  padding: 4px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.inline-finding.critical, .inline-finding.high {
+  background: var(--red-bg);
+  border-left-color: var(--red);
+}
+.note-box {
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.note-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.note-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.note-editor {
+  background: var(--surface-alt);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 10px;
+  margin: 6px 12px;
+  font-family: var(--font-sans);
+}
+.note-editor-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.note-select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.note-textarea {
+  width: 100%;
+  min-height: 70px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  resize: vertical;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: min(760px, 100%);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-header {
+  padding: 12px 16px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.modal-footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.export-preview {
+  width: 100%;
+  min-height: 280px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+}
+.kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.empty-state {
+  padding: 36px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>hodoki</h1>
+    <span class="meta" id="repo-meta"></span>
+  </div>
+  <div class="hud">
+    <div class="seg-group" role="group" aria-label="Review ordering mode">
+      <button class="seg-btn" id="btn-mode-risk" type="button">Risk Order</button>
+      <button class="seg-btn" id="btn-mode-stack" type="button">Stacked (1-4)</button>
+    </div>
+    <div class="stat-pill">Files <strong id="stat-files">0</strong></div>
+    <div class="stat-pill">Diff <strong id="stat-diff">+0/-0</strong></div>
+    <div class="stat-pill">Blast <strong id="stat-blast">0</strong></div>
+    <div class="stat-pill">Impacted <strong id="stat-impacted">0</strong></div>
+    <div class="stat-pill">Slop <strong id="stat-slop">0</strong></div>
+    <div class="stat-pill">
+      Viewed <strong id="stat-viewed">0/0</strong>
+      <span class="progress-bar-wrap"><span class="progress-bar-fill" id="viewed-progress"></span></span>
+    </div>
+    <button class="btn btn-primary" id="btn-export-notes" type="button">Notes (0)</button>
+    <button class="btn" id="btn-theme" type="button">Theme</button>
+    <button class="btn" id="btn-help" type="button" title="Keyboard shortcuts (?)">?</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <input class="search-box" id="file-search" type="search" placeholder="Filter files...">
+    <div class="filter-row" id="filter-row">
+      <button class="filter-chip active" data-filter="all" type="button">All</button>
+      <button class="filter-chip" data-filter="unviewed" type="button">Unviewed</button>
+      <button class="filter-chip" data-filter="slop" type="button">Has Slop</button>
+      <button class="filter-chip" data-filter="noted" type="button">Has Notes</button>
+    </div>
+    <div id="file-nav"></div>
+  </aside>
+
+  <main class="main">
+    <section class="panel" id="graph-panel" hidden>
+      <div class="panel-header">
+        <span class="panel-title" id="graph-panel-title">Dependency &amp; Blast Radius Graph</span>
+        <div class="graph-legend">
+          <span><span class="legend-dot" style="background:var(--accent)"></span>Changed</span>
+          <span><span class="legend-dot" style="background:var(--orange)"></span>Hop 1</span>
+          <span><span class="legend-dot" style="background:var(--yellow)"></span>Hop 2-3</span>
+          <button class="btn btn-sm" id="btn-graph-isolated" type="button" hidden></button>
+          <button class="btn btn-sm" id="btn-graph-clear" type="button" hidden>Clear selection</button>
+          <button class="btn btn-sm" id="btn-graph-toggle" type="button">Collapse</button>
+        </div>
+      </div>
+      <div class="graph-canvas-wrap" id="graph-canvas-wrap"></div>
+      <div class="graph-info-bar" id="graph-info-bar">
+        <span>Click any node to highlight connected dependencies and jump to its diff.</span>
+      </div>
+    </section>
+
+    <section class="panel" id="slop-panel" hidden>
+      <div class="panel-header">
+        <span class="panel-title" id="slop-panel-title">Anti-Slop Findings</span>
+        <button class="btn btn-sm" id="btn-slop-toggle" type="button">Collapse</button>
+      </div>
+      <ul class="slop-list" id="slop-list"></ul>
+    </section>
+
+    <div id="diff-container"></div>
+  </main>
+</div>
+
+<!-- Export Notes Modal -->
+<div class="modal-backdrop" id="export-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-header">
+      <strong id="export-modal-title">Review Notes (Markdown Export)</strong>
+      <button class="btn btn-sm" id="btn-export-close" type="button">Close</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="export-preview" id="export-textarea" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="btn-clear-notes" type="button">Clear all notes</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="copy-status" style="font-size:12px;color:var(--green);"></span>
+        <button class="btn btn-primary" id="btn-copy-md" type="button">Copy Markdown</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Modal -->
+<div class="modal-backdrop" id="help-modal" hidden>
+  <div class="modal" style="width:min(460px,100%);" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-header">
+      <strong id="help-modal-title">Keyboard Shortcuts</strong>
+      <button class="btn btn-sm" id="btn-help-close" type="button">Close</button>
+    </div>
+    <div class="modal-body">
+      <p><span class="kbd">j</span> / <span class="kbd">k</span> — Jump to next / previous file</p>
+      <p><span class="kbd">v</span> — Toggle Viewed on active file</p>
+      <p><span class="kbd">s</span> — Switch between Risk Order and Stacked (1-4)</p>
+      <p><span class="kbd">e</span> — Open Notes Markdown export modal</p>
+      <p><span class="kbd">?</span> — Toggle this help dialog</p>
+      <p><span class="kbd">Esc</span> — Close open dialog</p>
+    </div>
+  </div>
+</div>
+
+<script id="hodoki-data" type="application/json">__HODOKI_REPORT_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const rawEl = document.getElementById("hodoki-data");
+  const report = JSON.parse(rawEl.textContent || "{}");
+
+  const files = report.files || [];
+  const fileByPath = {};
+  files.forEach((f) => { fileByPath[f.path] = f; });
+
+  const storageKey = "hodoki:v1:" + (report.repo_name || "repo") + ":" + (report.diff_fingerprint || "default");
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          viewed: parsed.viewed || {},
+          notes: Array.isArray(parsed.notes) ? parsed.notes : []
+        };
+      }
+    } catch (_) {}
+    return { viewed: {}, notes: [] };
+  }
+
+  const state = loadState();
+  let viewMode = (report.default_view === "stack" && (report.steps || []).length > 0) ? "stack" : "risk";
+  let quickFilter = "all";
+  let searchQuery = "";
+  let activeFilePath = files.length > 0 ? files[0].path : "";
+  const collapsedCards = {};
+
+  function saveState() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function scoreClass(v) {
+    if (v >= 60) return "score-high";
+    if (v >= 25) return "score-med";
+    return "score-low";
+  }
+
+  function fileDomId(path) {
+    return "file-" + btoa(unescape(encodeURIComponent(path))).replace(/[^a-zA-Z0-9]/g, "");
+  }
+
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    }
+    return el;
+  }
+
+  // Theme toggle
+  const savedTheme = localStorage.getItem("hodoki:theme") || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", cur);
+    localStorage.setItem("hodoki:theme", cur);
+  });
+
+  // Populate HUD
+  const sum = report.summary || {};
+  document.getElementById("repo-meta").textContent = (report.repo_name || "") + " · " + (report.diff_label || "");
+  document.getElementById("stat-files").textContent = String(sum.files_changed || 0);
+  document.getElementById("stat-diff").textContent = "+" + (sum.total_added || 0) + " / -" + (sum.total_deleted || 0);
+  document.getElementById("stat-impacted").textContent = String(sum.impacted_files || 0);
+
+  const blastEl = document.getElementById("stat-blast");
+  blastEl.textContent = String(sum.blast_score || 0) + "/100";
+  blastEl.className = scoreClass(sum.blast_score || 0);
+
+  const slopEl = document.getElementById("stat-slop");
+  slopEl.textContent = String(sum.slop_score || 0) + "/100";
+  slopEl.className = scoreClass(sum.slop_score || 0);
+
+  function updateHUDCounters() {
+    const total = files.length;
+    let viewedCount = 0;
+    files.forEach((f) => { if (state.viewed[f.path]) viewedCount++; });
+    document.getElementById("stat-viewed").textContent = viewedCount + "/" + total;
+    const pct = total > 0 ? Math.round((viewedCount / total) * 100) : 0;
+    document.getElementById("viewed-progress").style.width = pct + "%";
+    document.getElementById("btn-export-notes").textContent = "Notes (" + state.notes.length + ")";
+  }
+
+  function updateModeButtons() {
+    document.getElementById("btn-mode-risk").classList.toggle("active", viewMode === "risk");
+    document.getElementById("btn-mode-stack").classList.toggle("active", viewMode === "stack");
+  }
+
+  document.getElementById("btn-mode-risk").addEventListener("click", () => {
+    viewMode = "risk";
+    updateModeButtons();
+    renderAll();
+  });
+  document.getElementById("btn-mode-stack").addEventListener("click", () => {
+    viewMode = "stack";
+    updateModeButtons();
+    renderAll();
+  });
+
+  function setViewed(path, val) {
+    if (val) {
+      state.viewed[path] = true;
+      collapsedCards[path] = true;
+    } else {
+      delete state.viewed[path];
+      delete collapsedCards[path];
+    }
+    saveState();
+    updateHUDCounters();
+    renderAll();
+  }
+
+  function notesForFile(path) {
+    return state.notes.filter((n) => n.file === path);
+  }
+
+  function jumpToFileLine(path, line) {
+    const needsRender = Boolean(collapsedCards[path]) || activeFilePath !== path;
+    activeFilePath = path;
+    if (collapsedCards[path]) {
+      delete collapsedCards[path];
+    }
+    if (needsRender) {
+      renderAll();
+    }
+    const lineEl = line > 0 ? document.getElementById(fileDomId(path) + "-L" + line) : null;
+    const cardEl = document.getElementById(fileDomId(path));
+    const el = lineEl || cardEl;
+    if (!el) return;
+
+    if (lineEl) {
+      lineEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      const topbar = document.querySelector(".topbar");
+      const offset = (topbar ? topbar.getBoundingClientRect().height : 56) + 12;
+      const top = Math.max(0, window.scrollY + el.getBoundingClientRect().top - offset);
+      window.scrollTo({ top: top, behavior: "smooth" });
+    }
+    el.classList.add("diff-highlight");
+    setTimeout(() => el.classList.remove("diff-highlight"), 2000);
+  }
+
+  // --- SVG Dependency & Blast Radius Graph ---
+  function renderGraph() {
+    const g = report.graph || {};
+    const allNodes = g.nodes || [];
+    const edges = g.edges || [];
+    if (allNodes.length === 0 || (edges.length === 0 && allNodes.length <= 1)) {
+      return;
+    }
+
+    const panel = document.getElementById("graph-panel");
+    const wrap = document.getElementById("graph-canvas-wrap");
+    const infoBar = document.getElementById("graph-info-bar");
+    const clearBtn = document.getElementById("btn-graph-clear");
+    const toggleBtn = document.getElementById("btn-graph-toggle");
+    const isoBtn = document.getElementById("btn-graph-isolated");
+    const titleEl = document.getElementById("graph-panel-title");
+    panel.hidden = false;
+
+    const connectedSet = {};
+    edges.forEach((e) => {
+      connectedSet[e.from] = true;
+      connectedSet[e.to] = true;
+    });
+    const connectedCount = allNodes.filter((n) => connectedSet[n.id]).length;
+    const isolatedCount = allNodes.length - connectedCount;
+    const canFilterIsolated = edges.length > 0 && connectedCount > 0 && isolatedCount > 0;
+    let hideIsolated = canFilterIsolated && allNodes.length > 16;
+
+    const internalEdgeCount = edges.filter((e) => e.internal).length;
+
+    toggleBtn.addEventListener("click", () => {
+      wrap.hidden = !wrap.hidden;
+      infoBar.hidden = wrap.hidden;
+      toggleBtn.textContent = wrap.hidden ? "Expand" : "Collapse";
+    });
+
+    let activeClearFn = function () {};
+    clearBtn.addEventListener("click", () => activeClearFn());
+
+    function drawSVG() {
+      wrap.textContent = "";
+      clearBtn.hidden = true;
+      infoBar.textContent = "Click any node to highlight connected dependencies and jump to its diff.";
+
+      const nodes = hideIsolated ? allNodes.filter((n) => connectedSet[n.id]) : allNodes;
+
+      if (canFilterIsolated) {
+        isoBtn.hidden = false;
+        isoBtn.textContent = hideIsolated
+          ? "Show isolated (+" + isolatedCount + ")"
+          : "Hide isolated (" + isolatedCount + ")";
+      } else {
+        isoBtn.hidden = true;
+      }
+
+      const nodeSummary = hideIsolated
+        ? nodes.length + "/" + allNodes.length + " connected nodes"
+        : nodes.length + " nodes";
+      titleEl.textContent =
+        "Dependency & Blast Radius Graph (" + nodeSummary + " · " +
+        internalEdgeCount + " internal / " + (edges.length - internalEdgeCount) + " blast edges" +
+        (g.has_cycle ? " · cycle detected" : "") + ")";
+
+    const nodeMap = {};
+    nodes.forEach((n) => { nodeMap[n.id] = n; });
+
+    const internalParents = {};
+    edges.forEach((e) => {
+      if (e.internal) {
+        (internalParents[e.to] = internalParents[e.to] || []).push(e.from);
+      }
+    });
+
+    const colOf = {};
+    const visiting = {};
+    function internalDepth(id, guard) {
+      if (colOf[id] !== undefined) return colOf[id];
+      if (visiting[id] || guard > 5) return 0;
+      visiting[id] = true;
+      let maxP = -1;
+      (internalParents[id] || []).forEach((p) => {
+        if (nodeMap[p] && nodeMap[p].changed) {
+          maxP = Math.max(maxP, internalDepth(p, guard + 1));
+        }
+      });
+      visiting[id] = false;
+      colOf[id] = Math.min(maxP + 1, 4);
+      return colOf[id];
+    }
+
+    let maxChangedCol = 0;
+    nodes.forEach((n) => {
+      if (n.changed) {
+        maxChangedCol = Math.max(maxChangedCol, internalDepth(n.id, 0));
+      }
+    });
+    nodes.forEach((n) => {
+      if (!n.changed) {
+        colOf[n.id] = maxChangedCol + Math.max(1, n.hop || 1);
+      }
+    });
+
+    const columns = {};
+    let maxCol = 0;
+    nodes.forEach((n) => {
+      const c = colOf[n.id] || 0;
+      maxCol = Math.max(maxCol, c);
+      (columns[c] = columns[c] || []).push(n);
+    });
+    Object.keys(columns).forEach((c) => {
+      columns[c].sort((a, b) => (b.blast_score || 0) - (a.blast_score || 0) || a.id.localeCompare(b.id));
+    });
+
+    const nodeW = 186;
+    const nodeH = 44;
+    const colGap = 72;
+    const rowGap = 16;
+    const padX = 24;
+    const padY = 34;
+
+    let maxRows = 1;
+    Object.keys(columns).forEach((c) => { maxRows = Math.max(maxRows, columns[c].length); });
+
+    const svgW = Math.max(640, padX * 2 + (maxCol + 1) * nodeW + maxCol * colGap);
+    const svgH = Math.max(160, padY * 2 + maxRows * nodeH + Math.max(0, maxRows - 1) * rowGap);
+
+    const svg = svgEl("svg", { width: svgW, height: svgH, viewBox: "0 0 " + svgW + " " + svgH });
+    const defs = svgEl("defs");
+
+    function addMarker(id, color) {
+      const m = svgEl("marker", {
+        id: id, viewBox: "0 0 10 10", refX: 9, refY: 5,
+        markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse"
+      });
+      m.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: color }));
+      defs.appendChild(m);
+    }
+    addMarker("arrow-internal", "#58a6ff");
+    addMarker("arrow-blast", "#f0883e");
+    svg.appendChild(defs);
+
+    for (let c = 0; c <= maxCol; c++) {
+      if (!columns[c] || columns[c].length === 0) continue;
+      const x = padX + c * (nodeW + colGap);
+      const hdrText = c <= maxChangedCol
+        ? (maxChangedCol === 0 ? "Changed Files" : "PR Layer " + (c + 1))
+        : "Blast Hop " + (c - maxChangedCol);
+      const t = svgEl("text", { x: x, y: 18, fill: "var(--muted)", "font-size": 11, "font-family": "var(--font-sans)", "font-weight": 600 });
+      t.textContent = hdrText;
+      svg.appendChild(t);
+    }
+
+    const pos = {};
+    for (let c = 0; c <= maxCol; c++) {
+      (columns[c] || []).forEach((n, idx) => {
+        pos[n.id] = { x: padX + c * (nodeW + colGap), y: padY + idx * (nodeH + rowGap), col: c };
+      });
+    }
+
+    const edgeLayer = svgEl("g");
+    const edgeEls = [];
+    edges.forEach((e) => {
+      const p1 = pos[e.from];
+      const p2 = pos[e.to];
+      if (!p1 || !p2) return;
+
+      let d;
+      if (p1.col === p2.col) {
+        const x = p1.x + nodeW;
+        const y1 = p1.y + nodeH / 2;
+        const y2 = p2.y + nodeH / 2;
+        d = "M " + x + " " + y1 + " C " + (x + 34) + " " + y1 + ", " + (x + 34) + " " + y2 + ", " + x + " " + y2;
+      } else if (p1.col < p2.col) {
+        const x1 = p1.x + nodeW;
+        const y1 = p1.y + nodeH / 2;
+        const x2 = p2.x;
+        const y2 = p2.y + nodeH / 2;
+        const mx = (x1 + x2) / 2;
+        d = "M " + x1 + " " + y1 + " C " + mx + " " + y1 + ", " + mx + " " + y2 + ", " + x2 + " " + y2;
+      } else {
+        const x1 = p1.x;
+        const y1 = p1.y + nodeH / 2;
+        const x2 = p2.x + nodeW;
+        const y2 = p2.y + nodeH / 2;
+        const mx = (x1 + x2) / 2;
+        d = "M " + x1 + " " + y1 + " C " + mx + " " + (y1 - 28) + ", " + mx + " " + (y2 - 28) + ", " + x2 + " " + y2;
+      }
+
+      const attrs = {
+        d: d,
+        class: "graph-edge",
+        stroke: e.internal ? "#58a6ff" : "#f0883e",
+        "stroke-width": e.internal ? 1.7 : 1.5,
+        "stroke-opacity": 0.72,
+        "marker-end": e.internal ? "url(#arrow-internal)" : "url(#arrow-blast)"
+      };
+      if (!e.internal) attrs["stroke-dasharray"] = "5 3";
+
+      const pathEl = svgEl("path", attrs);
+      const title = svgEl("title");
+      title.textContent = e.from + " → " + e.to + (e.symbol ? " (via " + e.symbol + ")" : "") + " [" + e.kind + "]";
+      pathEl.appendChild(title);
+      edgeLayer.appendChild(pathEl);
+      edgeEls.push({ edge: e, el: pathEl });
+    });
+    svg.appendChild(edgeLayer);
+
+    const nodeLayer = svgEl("g");
+    const nodeEls = [];
+    nodes.forEach((n) => {
+      const p = pos[n.id];
+      if (!p) return;
+
+      const gNode = svgEl("g", { class: "graph-node", transform: "translate(" + p.x + "," + p.y + ")" });
+      let borderColor = "var(--accent)";
+      if (!n.changed) {
+        borderColor = n.hop === 1 ? "var(--orange)" : "var(--yellow)";
+      } else if (n.slop_count > 0) {
+        borderColor = "var(--red)";
+      }
+
+      const rectAttrs = {
+        x: 0, y: 0, width: nodeW, height: nodeH, rx: 6, ry: 6,
+        fill: "var(--surface)", stroke: borderColor, "stroke-width": n.changed ? 1.8 : 1.3
+      };
+      if (!n.changed) rectAttrs["stroke-dasharray"] = "4 2";
+      gNode.appendChild(svgEl("rect", rectAttrs));
+
+      const labelTxt = n.label.length > 21 ? n.label.slice(0, 18) + "..." : n.label;
+      const tName = svgEl("text", {
+        x: 10, y: 18, fill: "var(--text)", "font-size": 12,
+        "font-family": "var(--font-mono)", "font-weight": n.changed ? 600 : 400
+      });
+      tName.textContent = labelTxt;
+      gNode.appendChild(tName);
+
+      const subText = n.changed
+        ? (n.stack_step ? "S" + n.stack_step + " · " : "") + "blast " + (n.blast_score || 0) + (n.slop_count > 0 ? " · " + n.slop_count + " slop" : "")
+        : "hop " + (n.hop || 1) + " · external";
+      const tSub = svgEl("text", { x: 10, y: 34, fill: "var(--muted)", "font-size": 10, "font-family": "var(--font-mono)" });
+      tSub.textContent = subText;
+      gNode.appendChild(tSub);
+
+      const title = svgEl("title");
+      title.textContent = n.id + (n.changed ? " (Step " + (n.stack_step || "-") + ", blast=" + (n.blast_score || 0) + ")" : " (external hop " + n.hop + ")");
+      gNode.appendChild(title);
+
+      gNode.addEventListener("click", () => selectGraphNode(n));
+      nodeLayer.appendChild(gNode);
+      nodeEls.push({ node: n, el: gNode });
+    });
+    svg.appendChild(nodeLayer);
+    wrap.appendChild(svg);
+
+    activeClearFn = function () {
+      nodeEls.forEach((x) => x.el.classList.remove("dimmed"));
+      edgeEls.forEach((x) => x.el.classList.remove("dimmed", "highlighted"));
+      clearBtn.hidden = true;
+      infoBar.textContent = "Click any node to highlight connected dependencies and jump to its diff.";
+    };
+
+    function selectGraphNode(target) {
+      const neighbors = {};
+      neighbors[target.id] = true;
+      let incoming = 0;
+      let outgoing = 0;
+      edgeEls.forEach((x) => {
+        if (x.edge.from === target.id || x.edge.to === target.id) {
+          neighbors[x.edge.from] = true;
+          neighbors[x.edge.to] = true;
+          x.el.classList.remove("dimmed");
+          x.el.classList.add("highlighted");
+          if (x.edge.to === target.id) incoming++;
+          if (x.edge.from === target.id) outgoing++;
+        } else {
+          x.el.classList.add("dimmed");
+          x.el.classList.remove("highlighted");
+        }
+      });
+      nodeEls.forEach((x) => {
+        x.el.classList.toggle("dimmed", !neighbors[x.node.id]);
+      });
+
+      clearBtn.hidden = false;
+      infoBar.textContent = "";
+      const summarySpan = document.createElement("span");
+      summarySpan.style.fontFamily = "var(--font-mono)";
+      summarySpan.textContent = target.id + "  (depends on: " + incoming + ", impacts: " + outgoing + ")";
+      infoBar.appendChild(summarySpan);
+
+      if (target.changed) {
+        const jumpBtn = document.createElement("button");
+        jumpBtn.className = "btn btn-sm btn-primary";
+        jumpBtn.type = "button";
+        jumpBtn.textContent = "Jump to diff";
+        jumpBtn.addEventListener("click", () => jumpToFileLine(target.id, 0));
+        infoBar.appendChild(jumpBtn);
+        jumpToFileLine(target.id, 0);
+      }
+    }
+
+    }
+
+    isoBtn.addEventListener("click", () => {
+      hideIsolated = !hideIsolated;
+      drawSVG();
+    });
+
+    drawSVG();
+  }
+
+  // --- Anti-Slop Summary Panel ---
+  const findings = report.findings || [];
+  if (findings.length > 0) {
+    const panel = document.getElementById("slop-panel");
+    const list = document.getElementById("slop-list");
+    const slopToggle = document.getElementById("btn-slop-toggle");
+    panel.hidden = false;
+    document.getElementById("slop-panel-title").textContent = "Anti-Slop Findings (" + findings.length + ")";
+    slopToggle.addEventListener("click", () => {
+      list.hidden = !list.hidden;
+      slopToggle.textContent = list.hidden ? "Expand" : "Collapse";
+    });
+
+    findings.forEach((f) => {
+      const li = document.createElement("li");
+      li.className = "slop-item";
+
+      const badge = document.createElement("span");
+      badge.className = "badge badge-" + (f.severity || "info");
+      badge.textContent = (f.severity || "info").toUpperCase();
+
+      const rule = document.createElement("span");
+      rule.className = "badge";
+      rule.textContent = f.rule_id || "";
+
+      const body = document.createElement("div");
+      const loc = document.createElement("span");
+      loc.className = "slop-loc";
+      loc.textContent = f.file ? (f.line ? f.file + ":" + f.line : f.file) : "(PR-wide)";
+
+      const msg = document.createElement("span");
+      msg.textContent = " — " + (f.message || "");
+
+      body.appendChild(loc);
+      body.appendChild(msg);
+
+      if (f.snippet) {
+        const sn = document.createElement("code");
+        sn.className = "slop-snippet";
+        sn.textContent = f.snippet;
+        body.appendChild(sn);
+      }
+
+      li.appendChild(badge);
+      li.appendChild(rule);
+      li.appendChild(body);
+      if (f.file) li.addEventListener("click", () => jumpToFileLine(f.file, f.line || 0));
+      list.appendChild(li);
+    });
+  }
+
+  // --- Line / File Note Helpers ---
+  function openNoteEditor(container, filePath, lineNum, snippet, existingNote) {
+    const existing = container.querySelector(".note-editor");
+    if (existing) existing.remove();
+
+    const editor = document.createElement("div");
+    editor.className = "note-editor";
+
+    const header = document.createElement("div");
+    header.style.fontSize = "12px";
+    header.style.color = "var(--muted)";
+    header.style.marginBottom = "6px";
+    header.textContent = lineNum > 0
+      ? "Review note for " + filePath + ":" + lineNum
+      : "File-level review note for " + filePath;
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "note-textarea";
+    textarea.placeholder = "Write your review comment... (Ctrl/Cmd+Enter to save)";
+    textarea.value = existingNote ? existingNote.body : "";
+
+    const controls = document.createElement("div");
+    controls.className = "note-editor-controls";
+
+    const tagSelect = document.createElement("select");
+    tagSelect.className = "note-select";
+    ["Suggestion", "Must Fix", "Question", "Nit"].forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t;
+      opt.textContent = t;
+      if (existingNote && existingNote.tag === t) opt.selected = true;
+      tagSelect.appendChild(opt);
+    });
+
+    const btnGroup = document.createElement("div");
+    btnGroup.style.display = "flex";
+    btnGroup.style.gap = "6px";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-sm";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.addEventListener("click", () => editor.remove());
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "btn btn-sm btn-primary";
+    saveBtn.textContent = existingNote ? "Update note" : "Save note";
+
+    function commit() {
+      const text = textarea.value.trim();
+      if (!text) return;
+      if (existingNote) {
+        existingNote.tag = tagSelect.value;
+        existingNote.body = text;
+      } else {
+        state.notes.push({
+          id: "n-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          file: filePath,
+          line: lineNum,
+          tag: tagSelect.value,
+          body: text,
+          snippet: snippet || ""
+        });
+      }
+      saveState();
+      updateHUDCounters();
+      renderAll();
+    }
+
+    saveBtn.addEventListener("click", commit);
+    textarea.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        commit();
+      }
+    });
+
+    btnGroup.append(cancelBtn, saveBtn);
+    controls.append(tagSelect, btnGroup);
+    editor.append(header, textarea, controls);
+    container.appendChild(editor);
+    textarea.focus();
+  }
+
+  function renderNoteBox(note, hostContainer) {
+    const box = document.createElement("div");
+    box.className = "note-box";
+
+    const nh = document.createElement("div");
+    nh.className = "note-header";
+
+    const left = document.createElement("div");
+    left.style.display = "flex";
+    left.style.alignItems = "center";
+    left.style.gap = "6px";
+
+    const tagBadge = document.createElement("span");
+    tagBadge.className = "badge " + (note.tag === "Must Fix" ? "badge-high" : note.tag === "Question" ? "badge-medium" : "badge-note");
+    tagBadge.textContent = note.tag;
+
+    const locSpan = document.createElement("span");
+    locSpan.style.fontSize = "11px";
+    locSpan.style.color = "var(--muted)";
+    locSpan.style.fontFamily = "var(--font-mono)";
+    locSpan.textContent = note.line > 0 ? "Line " + note.line : "File note";
+    left.append(tagBadge, locSpan);
+
+    const actions = document.createElement("div");
+    actions.style.display = "flex";
+    actions.style.gap = "5px";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn btn-sm";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => {
+      openNoteEditor(hostContainer, note.file, note.line, note.snippet, note);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-sm btn-danger";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", () => {
+      state.notes = state.notes.filter((x) => x.id !== note.id);
+      saveState();
+      updateHUDCounters();
+      renderAll();
+    });
+
+    actions.append(editBtn, delBtn);
+    nh.append(left, actions);
+
+    const body = document.createElement("div");
+    body.className = "note-body";
+    body.textContent = note.body;
+
+    box.append(nh, body);
+    return box;
+  }
+
+  // --- Markdown Notes Export ---
+  function buildNotesMarkdown() {
+    if (state.notes.length === 0) {
+      return "No review notes yet.\n\nClick the `+` button on any diff line (or `+ Note` in a file header) to add local review comments.";
+    }
+    const grouped = {};
+    state.notes.forEach((n) => {
+      (grouped[n.file] = grouped[n.file] || []).push(n);
+    });
+    const out = [];
+    out.push("## Review Notes (`" + (report.repo_name || "") + "` — `" + (report.diff_label || "") + "`)");
+    out.push("");
+    Object.keys(grouped).sort().forEach((fp) => {
+      out.push("### `" + fp + "`");
+      const list = grouped[fp].slice().sort((a, b) => (a.line || 0) - (b.line || 0));
+      list.forEach((n) => {
+        const loc = n.line > 0 ? "L" + n.line : "File";
+        out.push("- **[" + n.tag + "]** `" + fp + (n.line > 0 ? ":" + n.line : "") + "` (" + loc + ")");
+        if (n.snippet) {
+          out.push("  > `" + n.snippet.trim().replace(/`/g, "'") + "`");
+        }
+        n.body.split("\n").forEach((line) => {
+          out.push("  " + line);
+        });
+      });
+      out.push("");
+    });
+    return out.join("\n");
+  }
+
+  const exportModal = document.getElementById("export-modal");
+  const exportTextarea = document.getElementById("export-textarea");
+  const copyStatus = document.getElementById("copy-status");
+  const helpModal = document.getElementById("help-modal");
+
+  function openExportModal() {
+    copyStatus.textContent = "";
+    exportTextarea.value = buildNotesMarkdown();
+    exportModal.hidden = false;
+  }
+
+  document.getElementById("btn-export-notes").addEventListener("click", openExportModal);
+  document.getElementById("btn-export-close").addEventListener("click", () => { exportModal.hidden = true; });
+  exportModal.addEventListener("click", (e) => { if (e.target === exportModal) exportModal.hidden = true; });
+
+  document.getElementById("btn-copy-md").addEventListener("click", () => {
+    const text = exportTextarea.value;
+    function done() {
+      copyStatus.textContent = "Copied to clipboard!";
+      setTimeout(() => { copyStatus.textContent = ""; }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {
+        exportTextarea.select();
+        document.execCommand("copy");
+        done();
+      });
+    } else {
+      exportTextarea.select();
+      document.execCommand("copy");
+      done();
+    }
+  });
+
+  document.getElementById("btn-clear-notes").addEventListener("click", () => {
+    if (state.notes.length === 0) return;
+    if (!confirm("Delete all " + state.notes.length + " local review notes for this diff?")) return;
+    state.notes = [];
+    saveState();
+    updateHUDCounters();
+    exportTextarea.value = buildNotesMarkdown();
+    renderAll();
+  });
+
+  document.getElementById("btn-help").addEventListener("click", () => { helpModal.hidden = !helpModal.hidden; });
+  document.getElementById("btn-help-close").addEventListener("click", () => { helpModal.hidden = true; });
+  helpModal.addEventListener("click", (e) => { if (e.target === helpModal) helpModal.hidden = true; });
+
+  // --- Filter & Ordering ---
+  function matchesFilters(f) {
+    const q = searchQuery.trim().toLowerCase();
+    if (q && !f.path.toLowerCase().includes(q)) return false;
+    if (quickFilter === "unviewed" && state.viewed[f.path]) return false;
+    if (quickFilter === "slop" && (!f.findings || f.findings.length === 0)) return false;
+    if (quickFilter === "noted" && notesForFile(f.path).length === 0) return false;
+    return true;
+  }
+
+  function getOrderedGroups() {
+    if (viewMode === "stack" && (report.steps || []).length > 0) {
+      const groups = [];
+      report.steps.forEach((step) => {
+        const list = (step.files || [])
+          .map((p) => fileByPath[p])
+          .filter((f) => f && matchesFilters(f));
+        if (list.length > 0) {
+          groups.push({
+            step: step.step,
+            title: "Step " + step.step + ": " + step.title,
+            description: step.description,
+            allStepFiles: step.files || [],
+            files: list
+          });
+        }
+      });
+      return groups;
+    }
+
+    const filtered = files.filter(matchesFilters);
+    if (filtered.length === 0) return [];
+    return [{
+      step: 0,
+      title: "Risk / Blast Priority",
+      description: "",
+      allStepFiles: files.map((f) => f.path),
+      files: filtered
+    }];
+  }
+
+  function visibleFilePaths() {
+    const out = [];
+    getOrderedGroups().forEach((g) => g.files.forEach((f) => out.push(f.path)));
+    return out;
+  }
+
+  // --- Main Render ---
+  const navEl = document.getElementById("file-nav");
+  const diffContainer = document.getElementById("diff-container");
+
+  function formatBreakdown(bd) {
+    if (!bd) return "";
+    return "callers: " + (bd.caller_score || 0) +
+      " | exports: " + (bd.export_score || 0) +
+      " | routes: " + (bd.route_score || 0) +
+      " | size: " + (bd.size_score || 0) +
+      " | critical x" + (bd.critical_factor || 1);
+  }
+
+  function renderAll() {
+    navEl.textContent = "";
+    diffContainer.textContent = "";
+
+    const groups = getOrderedGroups();
+    if (groups.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = files.length === 0 ? "No diff changes detected." : "No files match the current filter.";
+      diffContainer.appendChild(empty);
+      return;
+    }
+
+    groups.forEach((group) => {
+      // Sidebar section header
+      const secTitle = document.createElement("div");
+      secTitle.className = "sidebar-section-title";
+      const secLeft = document.createElement("span");
+      secLeft.textContent = group.title;
+      const secCount = document.createElement("span");
+      const vCnt = group.files.filter((f) => state.viewed[f.path]).length;
+      secCount.textContent = vCnt + "/" + group.files.length;
+      secTitle.append(secLeft, secCount);
+      navEl.appendChild(secTitle);
+
+      // Step banner in Stacked mode
+      if (group.step > 0) {
+        const banner = document.createElement("div");
+        banner.className = "step-banner";
+
+        const bLeft = document.createElement("div");
+        const bt = document.createElement("div");
+        bt.className = "step-banner-title";
+        bt.textContent = group.title + " (" + vCnt + "/" + group.files.length + " viewed)";
+        const bd = document.createElement("div");
+        bd.className = "step-banner-desc";
+        bd.textContent = group.description;
+        bLeft.append(bt, bd);
+
+        const stepLabel = document.createElement("label");
+        stepLabel.className = "viewed-label";
+        const stepChk = document.createElement("input");
+        stepChk.type = "checkbox";
+        stepChk.checked = group.files.length > 0 && vCnt === group.files.length;
+        stepChk.addEventListener("change", () => {
+          group.files.forEach((f) => {
+            if (stepChk.checked) {
+              state.viewed[f.path] = true;
+              collapsedCards[f.path] = true;
+            } else {
+              delete state.viewed[f.path];
+              delete collapsedCards[f.path];
+            }
+          });
+          saveState();
+          updateHUDCounters();
+          renderAll();
+        });
+        stepLabel.append(stepChk, document.createTextNode(" Mark step viewed"));
+
+        banner.append(bLeft, stepLabel);
+        diffContainer.appendChild(banner);
+      }
+
+      group.files.forEach((f) => {
+        const isViewed = Boolean(state.viewed[f.path]);
+        const isCollapsed = Boolean(collapsedCards[f.path]);
+        const fileNotes = notesForFile(f.path);
+
+        // Sidebar nav item
+        const navItem = document.createElement("div");
+        navItem.className = "file-nav-item" + (isViewed ? " viewed" : "") + (activeFilePath === f.path ? " active" : "");
+
+        const navChk = document.createElement("input");
+        navChk.type = "checkbox";
+        navChk.checked = isViewed;
+        navChk.title = "Mark viewed";
+        navChk.addEventListener("click", (e) => e.stopPropagation());
+        navChk.addEventListener("change", () => setViewed(f.path, navChk.checked));
+
+        const navContent = document.createElement("div");
+        navContent.className = "file-nav-content";
+        const p = document.createElement("div");
+        p.className = "file-nav-path";
+        p.textContent = f.path;
+        const b = document.createElement("div");
+        b.className = "file-nav-badges";
+        b.textContent = "+" + f.added_count + "/-" + f.deleted_count + " · B" + (f.blast_score || 0);
+        const callerTotal = Math.max(f.total_callers || 0, (f.callers || []).length);
+        if (callerTotal > 0) {
+          const cb = document.createElement("span");
+          cb.className = "badge badge-hop1";
+          cb.textContent = callerTotal + "c";
+          b.appendChild(cb);
+        }
+        if (f.findings && f.findings.length > 0) {
+          const sb = document.createElement("span");
+          sb.className = "badge badge-high";
+          sb.textContent = f.findings.length + " slop";
+          b.appendChild(sb);
+        }
+        if (fileNotes.length > 0) {
+          const nb = document.createElement("span");
+          nb.className = "badge badge-note";
+          nb.textContent = fileNotes.length + " note";
+          b.appendChild(nb);
+        }
+        navContent.append(p, b);
+        navItem.append(navChk, navContent);
+        navItem.addEventListener("click", () => {
+          jumpToFileLine(f.path, 0);
+        });
+        navEl.appendChild(navItem);
+
+        // Main File Diff Card
+        const card = document.createElement("article");
+        card.className = "file-card" + (isViewed ? " viewed-card" : "") + (activeFilePath === f.path ? " active-card" : "");
+        card.id = fileDomId(f.path);
+
+        const hdr = document.createElement("div");
+        hdr.className = "file-header";
+
+        const hdrLeft = document.createElement("div");
+        hdrLeft.className = "file-header-left";
+
+        const collapseBtn = document.createElement("button");
+        collapseBtn.type = "button";
+        collapseBtn.className = "btn btn-sm";
+        collapseBtn.textContent = isCollapsed ? "▶" : "▼";
+        collapseBtn.title = isCollapsed ? "Expand diff" : "Collapse diff";
+        collapseBtn.addEventListener("click", () => {
+          if (collapsedCards[f.path]) delete collapsedCards[f.path];
+          else collapsedCards[f.path] = true;
+          renderAll();
+        });
+
+        const title = document.createElement("div");
+        title.className = "file-title";
+        title.textContent = f.old_path ? f.old_path + " → " + f.path : f.path;
+        title.addEventListener("click", () => {
+          activeFilePath = f.path;
+          if (collapsedCards[f.path]) delete collapsedCards[f.path];
+          renderAll();
+        });
+
+        hdrLeft.append(collapseBtn, title);
+
+        const meta = document.createElement("div");
+        meta.className = "file-nav-badges";
+        if (f.stack_step) {
+          const stepB = document.createElement("span");
+          stepB.className = "badge badge-step";
+          stepB.textContent = "Step " + f.stack_step;
+          stepB.title = f.stack_step_label || "";
+          meta.appendChild(stepB);
+        }
+        const st = document.createElement("span");
+        st.className = "badge";
+        st.textContent = f.status;
+        const addSpan = document.createElement("span");
+        addSpan.className = "badge badge-added";
+        addSpan.textContent = "+" + f.added_count;
+        const delSpan = document.createElement("span");
+        delSpan.className = "badge badge-deleted";
+        delSpan.textContent = "-" + f.deleted_count;
+        const blastSpan = document.createElement("span");
+        blastSpan.className = "badge";
+        blastSpan.textContent = "blast " + (f.blast_score || 0);
+        blastSpan.title = formatBreakdown(f.score_breakdown);
+        meta.append(st, addSpan, delSpan, blastSpan);
+
+        if (f.is_critical_path) {
+          const cp = document.createElement("span");
+          cp.className = "badge badge-medium";
+          cp.textContent = "critical-path";
+          meta.appendChild(cp);
+        }
+
+        const addFileNoteBtn = document.createElement("button");
+        addFileNoteBtn.type = "button";
+        addFileNoteBtn.className = "btn btn-sm";
+        addFileNoteBtn.textContent = "+ Note";
+        addFileNoteBtn.addEventListener("click", () => {
+          delete collapsedCards[f.path];
+          const host = card.querySelector(".file-notes-host");
+          if (host) openNoteEditor(host, f.path, 0, "", null);
+        });
+        meta.appendChild(addFileNoteBtn);
+
+        const viewedLbl = document.createElement("label");
+        viewedLbl.className = "viewed-label";
+        const viewedChk = document.createElement("input");
+        viewedChk.type = "checkbox";
+        viewedChk.checked = isViewed;
+        viewedChk.addEventListener("change", () => setViewed(f.path, viewedChk.checked));
+        viewedLbl.append(viewedChk, document.createTextNode("Viewed"));
+        meta.appendChild(viewedLbl);
+
+        hdr.append(hdrLeft, meta);
+        card.appendChild(hdr);
+
+        const fileNotesHost = document.createElement("div");
+        fileNotesHost.className = "file-notes-host";
+        fileNotes.filter((n) => !n.line || n.line <= 0).forEach((n) => {
+          fileNotesHost.appendChild(renderNoteBox(n, fileNotesHost));
+        });
+        card.appendChild(fileNotesHost);
+
+        if (isCollapsed) {
+          diffContainer.appendChild(card);
+          return;
+        }
+
+        // Outline bar (changed symbols)
+        if (f.changed_symbols && f.changed_symbols.length > 0) {
+          const ob = document.createElement("div");
+          ob.className = "outline-bar";
+          const lbl = document.createElement("span");
+          lbl.style.color = "var(--muted)";
+          lbl.textContent = "Changed outline:";
+          ob.appendChild(lbl);
+          f.changed_symbols.forEach((sym) => {
+            const chip = document.createElement("span");
+            chip.className = "sym-chip" + (sym.kind === "route" ? " route" : "") + (sym.exported ? " exported" : "");
+            chip.textContent = sym.kind + " " + (sym.parent ? sym.parent + "." : "") + sym.name;
+            chip.title = sym.signature || "";
+            ob.appendChild(chip);
+          });
+          card.appendChild(ob);
+        }
+
+        // Blast callers bar
+        if (f.callers && f.callers.length > 0) {
+          const cb = document.createElement("div");
+          cb.className = "callers-bar";
+          const totalC = Math.max(f.total_callers || 0, f.callers.length);
+          const lbl = document.createElement("span");
+          lbl.style.color = "var(--muted)";
+          lbl.textContent = "Blast callers (" + totalC + "):";
+          cb.appendChild(lbl);
+          const shown = f.callers.slice(0, 12);
+          shown.forEach((c) => {
+            const chip = document.createElement("span");
+            chip.className = "caller-chip " + (c.hop === 1 ? "hop1" : c.hop === 2 ? "hop2" : "");
+            chip.textContent = "H" + c.hop + " " + c.file + (c.via_symbol ? " (" + c.via_symbol + ")" : "");
+            chip.title = "hop=" + c.hop + " weight=" + c.weight + (c.reasons ? " [" + c.reasons.join(", ") + "]" : "");
+            cb.appendChild(chip);
+          });
+          if (totalC > shown.length) {
+            const more = document.createElement("span");
+            more.className = "badge";
+            more.textContent = "+" + (totalC - shown.length) + " more";
+            cb.appendChild(more);
+          }
+          card.appendChild(cb);
+        }
+
+        // Line-indexed findings & notes maps
+        const lineFindings = {};
+        const fileLevelFindings = [];
+        (f.findings || []).forEach((fd) => {
+          if (fd.line && fd.line > 0) (lineFindings[fd.line] = lineFindings[fd.line] || []).push(fd);
+          else fileLevelFindings.push(fd);
+        });
+
+        const lineNotes = {};
+        fileNotes.forEach((n) => {
+          if (n.line && n.line > 0) (lineNotes[n.line] = lineNotes[n.line] || []).push(n);
+        });
+
+        fileLevelFindings.forEach((fd) => {
+          const div = document.createElement("div");
+          div.className = "inline-finding " + (fd.severity || "");
+          div.textContent = "[" + fd.rule_id + "] " + fd.message;
+          card.appendChild(div);
+        });
+
+        if (f.is_binary) {
+          const bin = document.createElement("div");
+          bin.className = "empty-state";
+          bin.textContent = "Binary file changed";
+          card.appendChild(bin);
+        } else {
+          const table = document.createElement("table");
+          table.className = "diff-table";
+          const tbody = document.createElement("tbody");
+
+          (f.hunks || []).forEach((h) => {
+            const htr = document.createElement("tr");
+            htr.className = "diff-hunk";
+            const htd = document.createElement("td");
+            htd.colSpan = 5;
+            htd.textContent = "@@ -" + h.old_start + "," + h.old_count + " +" + h.new_start + "," + h.new_count + " @@ " + (h.header || "");
+            htr.appendChild(htd);
+            tbody.appendChild(htr);
+
+            (h.lines || []).forEach((dl) => {
+              const tr = document.createElement("tr");
+              if (dl.kind === "added") tr.className = "diff-add";
+              if (dl.kind === "deleted") tr.className = "diff-del";
+              if (dl.new_line > 0) tr.id = fileDomId(f.path) + "-L" + dl.new_line;
+
+              const tdBtn = document.createElement("td");
+              tdBtn.className = "diff-note-col";
+              const targetLine = dl.new_line > 0 ? dl.new_line : dl.old_line;
+
+              const tdOld = document.createElement("td");
+              tdOld.className = "diff-ln";
+              tdOld.textContent = dl.old_line ? String(dl.old_line) : "";
+
+              const tdNew = document.createElement("td");
+              tdNew.className = "diff-ln";
+              tdNew.textContent = dl.new_line ? String(dl.new_line) : "";
+
+              const tdSign = document.createElement("td");
+              tdSign.className = "diff-sign";
+              tdSign.textContent = dl.kind === "added" ? "+" : dl.kind === "deleted" ? "-" : " ";
+
+              const tdCode = document.createElement("td");
+              tdCode.textContent = dl.content || "";
+
+              // Placeholder row for inline editor / notes on this line
+              let noteRow = null;
+              let noteCell = null;
+              function ensureNoteRow() {
+                if (!noteRow) {
+                  noteRow = document.createElement("tr");
+                  noteCell = document.createElement("td");
+                  noteCell.colSpan = 5;
+                  noteCell.style.padding = "0";
+                  noteRow.appendChild(noteCell);
+                  tr.parentNode.insertBefore(noteRow, tr.nextSibling);
+                }
+                return noteCell;
+              }
+
+              if (targetLine > 0) {
+                const addNoteBtn = document.createElement("button");
+                addNoteBtn.type = "button";
+                addNoteBtn.className = "line-note-btn";
+                addNoteBtn.textContent = "+";
+                addNoteBtn.title = "Add review note on line " + targetLine;
+                addNoteBtn.addEventListener("click", () => {
+                  const host = ensureNoteRow();
+                  openNoteEditor(host, f.path, targetLine, dl.content || "", null);
+                });
+                tdBtn.appendChild(addNoteBtn);
+              }
+
+              tr.append(tdBtn, tdOld, tdNew, tdSign, tdCode);
+              tbody.appendChild(tr);
+
+              // Render inline Anti-Slop findings on this line
+              if (dl.new_line && lineFindings[dl.new_line]) {
+                lineFindings[dl.new_line].forEach((fd) => {
+                  const ftr = document.createElement("tr");
+                  const ftd = document.createElement("td");
+                  ftd.colSpan = 5;
+                  ftd.className = "inline-finding " + (fd.severity || "");
+                  ftd.textContent = "[" + (fd.severity || "").toUpperCase() + " · " + fd.rule_id + "] " + fd.message;
+                  ftr.appendChild(ftd);
+                  tbody.appendChild(ftr);
+                });
+              }
+
+              // Render existing line notes
+              if (dl.new_line && lineNotes[dl.new_line]) {
+                const host = ensureNoteRow();
+                lineNotes[dl.new_line].forEach((n) => {
+                  host.appendChild(renderNoteBox(n, host));
+                });
+              }
+            });
+          });
+
+          table.appendChild(tbody);
+          card.appendChild(table);
+        }
+
+        diffContainer.appendChild(card);
+      });
+    });
+  }
+
+  // Filter chips & search
+  document.getElementById("filter-row").addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    quickFilter = btn.getAttribute("data-filter") || "all";
+    document.querySelectorAll(".filter-chip").forEach((el) => {
+      el.classList.toggle("active", el === btn);
+    });
+    renderAll();
+  });
+
+  document.getElementById("file-search").addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderAll();
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      exportModal.hidden = true;
+      helpModal.hidden = true;
+      return;
+    }
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+    if (e.key === "?") {
+      e.preventDefault();
+      helpModal.hidden = !helpModal.hidden;
+    } else if (e.key === "e") {
+      e.preventDefault();
+      if (exportModal.hidden) openExportModal();
+      else exportModal.hidden = true;
+    } else if (e.key === "s") {
+      e.preventDefault();
+      viewMode = viewMode === "stack" ? "risk" : "stack";
+      updateModeButtons();
+      renderAll();
+    } else if (e.key === "j" || e.key === "k") {
+      const list = visibleFilePaths();
+      if (list.length === 0) return;
+      const idx = list.indexOf(activeFilePath);
+      const next = e.key === "j"
+        ? (idx < 0 ? 0 : Math.min(list.length - 1, idx + 1))
+        : (idx <= 0 ? 0 : idx - 1);
+      jumpToFileLine(list[next], 0);
+    } else if (e.key === "v" && activeFilePath) {
+      e.preventDefault();
+      setViewed(activeFilePath, !state.viewed[activeFilePath]);
+    }
+  });
+
+  // Initialize collapsed state for previously viewed files
+  files.forEach((f) => {
+    if (state.viewed[f.path]) collapsedCards[f.path] = true;
+  });
+
+  updateModeButtons();
+  updateHUDCounters();
+  renderGraph();
+  renderAll();
+})();
+</script>
+</body>
+</html>
