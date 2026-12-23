@@ -1,8 +1,8 @@
 [tools]
-go = "1.27.4"
-jactionlint = "2.7.1"
+go = "1.27.5"
+jactionlint = "2.7.2"
 zizmor = "1.33.1"
-prek = "0.6.1"
+prek = "0.6.2"
 
 [tasks.default]
 depends = ["build"]
