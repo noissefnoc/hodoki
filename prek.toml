@@ -3,4 +3,5 @@ repo = "local"
 hooks = [
   { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", types = ["yaml"], files = '^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)' },
   { id = "zizmor", name = "zizmor", entry = "zizmor", language = "system", types = ["yaml"], files = '^(\.github/workflows/|(.*/)?action\.ya?ml$)' },
+  { id = "actions-lock", name = "actions-lock", entry = "gh actions-lock --verify-local", language = "system", pass_filenames = false, files = '^\.github/workflows/' },
 ]
