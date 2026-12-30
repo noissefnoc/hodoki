@@ -1,7 +1,6 @@
 [[repos]]
-repo = "builtin"
+repo = "local"
 hooks = [
-  { id = "jactionlint" },
-  { id = "zizmor" },
-  { id = "actions-lock" },
+  { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", types = ["yaml"], files = '^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)' },
+  { id = "zizmor", name = "zizmor", entry = "zizmor", language = "system", types = ["yaml"], files = '^(\.github/workflows/|(.*/)?action\.ya?ml$)' },
 ]

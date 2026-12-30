@@ -1,6 +1,6 @@
 [tools]
 go = "1.27.5"
-jactionlint = "2.7.2"
+arbitre = "3.2.0"
 zizmor = "1.33.1"
 prek = "0.6.2"
 
